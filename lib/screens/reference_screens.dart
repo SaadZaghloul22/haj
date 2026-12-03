@@ -186,7 +186,7 @@ class AboutScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           const Text('دليل الحج والعمرة', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          Text('الإصدار 1.0.0 — يعمل بدون إنترنت، بلا إعلانات، ولا يجمع أي بيانات.', style: TextStyle(color: muted, height: 1.6)),
+          Text('الإصدار 1.0.1 — يعمل بدون إنترنت، بلا إعلانات، ولا يجمع أي بيانات.', style: TextStyle(color: muted, height: 1.6)),
           const SectionTitle('المصادر'),
           Text(sourcesNote, style: TextStyle(color: muted, height: 1.7)),
           const SectionTitle('تصحيح التاريخ الهجري'),

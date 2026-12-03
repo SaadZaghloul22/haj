@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
+import '../services/store_prompts.dart';
 import '../state/hajj_state.dart';
 
 /// Round counter for Tawaf and Sa'i (seven rounds each), kept across restarts.
@@ -76,6 +77,7 @@ class _CounterScreenState extends State<CounterScreen> {
                           final v = n + 1;
                           v == 7 ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
                           s.setCount(kind, v);
+                          if (v == 7) StorePrompts.maybeAskReview();
                         },
                   child: AspectRatio(
                     aspectRatio: 1,
@@ -128,7 +130,12 @@ class _CounterScreenState extends State<CounterScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: complete ? () => s.setCount(kind, 0) : () => s.setCount(kind, n + 1),
+                  onPressed: complete
+                      ? () => s.setCount(kind, 0)
+                      : () {
+                          s.setCount(kind, n + 1);
+                          if (n + 1 == 7) StorePrompts.maybeAskReview();
+                        },
                   icon: Icon(complete ? Icons.restart_alt : Icons.add),
                   label: Text(complete ? 'عدّ من جديد' : 'شوط جديد'),
                 ),

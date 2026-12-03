@@ -1,7 +1,7 @@
 name: hajj_guide
 description: "دليل الحج والعمرة — المناسك خطوة بخطوة، عداد الطواف والسعي، والأدعية الصحيحة. بدون إنترنت."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.13.7
@@ -16,6 +16,8 @@ dependencies:
   intl: ^0.20.3
   hijri: ^3.0.1
   share_plus: ^13.3.1
+  in_app_review: ^2.0.10
+  in_app_update: ^4.2.3
 
 dev_dependencies:
   flutter_test:

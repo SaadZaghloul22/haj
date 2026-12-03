@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hajj_guide/services/store_prompts.dart';
 import 'package:hajj_guide/data/guide.dart';
 import 'package:hajj_guide/main.dart';
 import 'package:hajj_guide/state/hajj_state.dart';
@@ -97,5 +98,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1'), findsOneWidget);
     expect(find.textContaining('الشوط 2'), findsOneWidget);
+  });
+
+  test('review prompt waits for real use', () {
+    final now = DateTime(2027, 1, 10);
+    expect(StorePrompts.reviewAllowed(launches: 5, first: now.subtract(const Duration(days: 4)), now: now), isTrue);
+    expect(StorePrompts.reviewAllowed(launches: 5, first: now, now: now), isFalse);
   });
 }
