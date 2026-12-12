@@ -1,0 +1,15 @@
+00:00 +0: loading /home/runner/work/haj/haj/test/hajj_test.dart
+00:00 +0: season Hajj 1448: Arafah falls in May 2027 (Umm al-Qura)
+00:00 +1: season during Hajj days the step index follows the day
+00:00 +2: season offset shifts the dates
+00:00 +3: content ids unique, every step has points, every dua has a source
+00:00 +4: content Umrah order: ihram, tawaf, sai, shaving
+00:00 +5: state progress, checklist and counters persist
+00:00 +6: languages every language has every UI string with the same placeholders
+00:00 +7: languages every translation covers the whole guide
+00:00 +8: languages translated content keeps the Arabic supplications and step ids
+00:00 +9: home renders and opens the counter
+00:01 +10: English: language picker, translated steps and transliteration
+00:01 +11: a fresh install follows the device language; an old install stays Arabic
+00:01 +12: review prompt waits for real use
+00:01 +13: All tests passed!
