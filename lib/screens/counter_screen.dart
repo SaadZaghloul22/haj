@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../services/store_prompts.dart';
+import '../l10n/lang.dart';
 import '../state/hajj_state.dart';
 
 /// Round counter for Tawaf and Sa'i (seven rounds each), kept across restarts.
@@ -21,16 +22,16 @@ class _CounterScreenState extends State<CounterScreen> {
 
   String _hint(int n, bool man) {
     if (kind == 'tawaf') {
-      if (n >= 7) return 'تمّ الطواف — توجّه لصلاة ركعتين خلف المقام إن تيسّر.';
+      if (n >= 7) return t('tawaf_done');
       final next = n + 1;
-      final ramal = man && next <= 3 ? ' — يُسنّ الرَّمَل (الإسراع بخطى متقاربة).' : '';
-      return 'الشوط $next: ابدأ من محاذاة الحجر الأسود وكبّر$ramal';
+      final ramal = man && next <= 3 ? t('ramal') : '';
+      return '${t('tawaf_round', [next])}$ramal';
     }
-    if (n >= 7) return 'تمّ السعي عند المروة — بقي الحلق أو التقصير.';
+    if (n >= 7) return t('sai_done');
     final next = n + 1;
-    final from = next.isOdd ? 'من الصفا إلى المروة' : 'من المروة إلى الصفا';
-    final jog = man ? ' — أسرِع بين العلمين الأخضرين.' : '';
-    return 'الشوط $next: $from$jog';
+    final from = next.isOdd ? t('safa_marwa') : t('marwa_safa');
+    final jog = man ? t('jog') : '';
+    return '${t('sai_round', [next, from])}$jog';
   }
 
   @override
@@ -41,10 +42,10 @@ class _CounterScreenState extends State<CounterScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('عداد الأشواط'),
+        title: Text(t('counter_title')),
         actions: [
           IconButton(
-            tooltip: 'تصفير',
+            tooltip: t('reset'),
             icon: const Icon(Icons.restart_alt),
             onPressed: n == 0 ? null : () => s.setCount(kind, 0),
           ),
@@ -55,16 +56,16 @@ class _CounterScreenState extends State<CounterScreen> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Column(children: [
             SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'tawaf', label: Text('الطواف'), icon: Icon(Icons.autorenew)),
-                ButtonSegment(value: 'sai', label: Text('السعي'), icon: Icon(Icons.swap_horiz)),
+              segments: [
+                ButtonSegment(value: 'tawaf', label: Text(t('tawaf')), icon: const Icon(Icons.autorenew)),
+                ButtonSegment(value: 'sai', label: Text(t('sai')), icon: const Icon(Icons.swap_horiz)),
               ],
               selected: {kind},
               onSelectionChanged: (v) => setState(() => kind = v.first),
             ),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text('إظهار سنن الرجال', style: TextStyle(fontSize: 13)),
+              Text(t('men_sunan'), style: const TextStyle(fontSize: 13)),
               Switch(value: s.isMan, onChanged: s.setMan),
             ]),
             Expanded(
@@ -94,12 +95,12 @@ class _CounterScreenState extends State<CounterScreen> {
                               color: complete ? HajjColors.sunnah : scheme.onSurface,
                             ),
                           ),
-                          Text(complete ? 'اكتملت السبعة' : 'من 7 أشواط',
+                          Text(complete ? t('seven_done') : t('of_seven'),
                               style: TextStyle(fontSize: 16, color: scheme.onSurface.withValues(alpha: .65))),
                           if (!complete)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: Text('اضغط عند إتمام كل شوط',
+                              child: Text(t('tap_each'),
                                   style: TextStyle(fontSize: 12, color: scheme.primary, fontWeight: FontWeight.w700)),
                             ),
                         ]),
@@ -124,7 +125,7 @@ class _CounterScreenState extends State<CounterScreen> {
                 child: OutlinedButton.icon(
                   onPressed: n == 0 ? null : () => s.setCount(kind, n - 1),
                   icon: const Icon(Icons.undo),
-                  label: const Text('تراجع عن شوط'),
+                  label: Text(t('undo_round')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -137,12 +138,12 @@ class _CounterScreenState extends State<CounterScreen> {
                           if (n + 1 == 7) StorePrompts.maybeAskReview();
                         },
                   icon: Icon(complete ? Icons.restart_alt : Icons.add),
-                  label: Text(complete ? 'عدّ من جديد' : 'شوط جديد'),
+                  label: Text(complete ? t('count_again') : t('new_round')),
                 ),
               ),
             ]),
             const SizedBox(height: 6),
-            Text('عند الشك في العدد ابنِ على الأقل.',
+            Text(t('doubt'),
                 style: TextStyle(fontSize: 12, color: scheme.onSurface.withValues(alpha: .6))),
           ]),
         ),

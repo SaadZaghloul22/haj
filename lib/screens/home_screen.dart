@@ -3,8 +3,10 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
-import '../data/guide.dart';
+import '../data/content.dart';
+import '../l10n/lang.dart';
 import '../state/hajj_state.dart';
+import '../widgets/language_picker.dart';
 import 'counter_screen.dart';
 import 'guide_screen.dart';
 import 'reference_screens.dart';
@@ -16,30 +18,38 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<HajjController>();
     void open(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    final c = content;
+    final umrah = c.umrah, hajj = c.hajj;
     final tiles = <_Tile>[
-      _Tile('العمرة خطوة بخطوة', Icons.mosque_outlined, '${s.doneIn(umrah.steps.map((e) => e.id))}/${umrah.steps.length} خطوات',
-          () => open(const GuideScreen(umrah))),
-      _Tile('الحج يوماً بيوم', Icons.terrain_outlined, '${s.doneIn(hajj.steps.map((e) => e.id))}/${hajj.steps.length} مراحل',
-          () => open(const GuideScreen(hajj))),
-      _Tile('عداد الطواف والسعي', Icons.timelapse, 'لا تنسَ عدد الأشواط', () => open(const CounterScreen())),
-      _Tile('الأدعية والأذكار', Icons.auto_awesome_outlined, '${allDuas.length} ذكراً بمصادرها', () => open(const DuasScreen())),
-      _Tile('المواقيت', Icons.place_outlined, '5 مواقيت', () => open(const MawaqitScreen())),
-      _Tile('محظورات الإحرام', Icons.block, '${restrictions.length} محظورات', () => open(const RestrictionsScreen())),
-      _Tile('الأركان والواجبات', Icons.rule, 'للحج والعمرة', () => open(const PillarsScreen())),
-      _Tile('قائمة التجهيز', Icons.luggage_outlined, '${s.checkedCount}/${checklist.length}', () => open(const ChecklistScreen())),
+      _Tile(t('umrah_tile'), Icons.mosque_outlined, t('steps_n', [s.doneIn(umrah.steps.map((e) => e.id)), umrah.steps.length]),
+          () => open(GuideScreen(umrah))),
+      _Tile(t('hajj_tile'), Icons.terrain_outlined, t('stages_n', [s.doneIn(hajj.steps.map((e) => e.id)), hajj.steps.length]),
+          () => open(GuideScreen(hajj))),
+      _Tile(t('counter_tile'), Icons.timelapse, t('counter_sub'), () => open(const CounterScreen())),
+      _Tile(t('duas_tile'), Icons.auto_awesome_outlined, t('duas_sub', [c.allDuas.length]), () => open(const DuasScreen())),
+      _Tile(t('mawaqit_tile'), Icons.place_outlined, t('mawaqit_sub'), () => open(const MawaqitScreen())),
+      _Tile(t('restr_tile'), Icons.block, t('restr_sub', [c.restrictions.length]), () => open(const RestrictionsScreen())),
+      _Tile(t('pillars_tile'), Icons.rule, t('pillars_sub'), () => open(const PillarsScreen())),
+      _Tile(t('check_tile'), Icons.luggage_outlined, '${s.checkedCount}/${c.checklist.length}', () => open(const ChecklistScreen())),
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('دليل الحج والعمرة'),
+        title: Text(t('app_name')),
         actions: [
+          IconButton(
+            key: const Key('lang'),
+            tooltip: t('language'),
+            icon: const Icon(Icons.translate),
+            onPressed: () => showLanguagePicker(context),
+          ),
           PopupMenuButton<String>(
             onSelected: (v) => v == 'about' ? open(const AboutScreen()) : s.setThemeMode(int.parse(v)),
             itemBuilder: (_) => [
-              CheckedPopupMenuItem(value: '0', checked: s.themeMode == 0, child: const Text('مظهر النظام')),
-              CheckedPopupMenuItem(value: '1', checked: s.themeMode == 1, child: const Text('فاتح')),
-              CheckedPopupMenuItem(value: '2', checked: s.themeMode == 2, child: const Text('داكن')),
+              CheckedPopupMenuItem(value: '0', checked: s.themeMode == 0, child: Text(t('theme_system'))),
+              CheckedPopupMenuItem(value: '1', checked: s.themeMode == 1, child: Text(t('theme_light'))),
+              CheckedPopupMenuItem(value: '2', checked: s.themeMode == 2, child: Text(t('theme_dark'))),
               const PopupMenuDivider(),
-              const PopupMenuItem(value: 'about', child: Text('عن التطبيق والمصادر')),
+              PopupMenuItem(value: 'about', child: Text(t('about_menu'))),
             ],
           ),
         ],
@@ -104,14 +114,13 @@ class _SeasonCard extends StatelessWidget {
   const _SeasonCard({required this.season});
   final HajjSeason season;
 
-  static const _dayNames = ['يوم التروية', 'يوم عرفة', 'يوم النحر (العيد)', 'أول أيام التشريق', 'ثاني أيام التشريق', 'ثالث أيام التشريق'];
   static const _stepIds = ['h8', 'h9', 'h10', 'h11', 'h11', 'h11'];
 
   @override
   Widget build(BuildContext context) {
     final idx = season.hajjDayIndex;
     final d = season.daysToArafah;
-    final fmt = DateFormat('EEEE d MMMM yyyy', 'ar');
+    final fmt = DateFormat('EEEE d MMMM yyyy', L.current);
     const white = Colors.white;
     final muted = Colors.white.withValues(alpha: .8);
     return Container(
@@ -126,18 +135,19 @@ class _SeasonCard extends StatelessWidget {
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('موسم حج ${season.hYear}هـ', style: TextStyle(color: muted, fontWeight: FontWeight.w700)),
+        Text(t('season', [season.hYear]), style: TextStyle(color: muted, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         if (idx != null) ...[
-          Text('اليوم: ${_dayNames[idx]}', style: const TextStyle(color: white, fontSize: 26, fontWeight: FontWeight.w800)),
+          Text(t('today_is', [t('day_$idx')]), style: const TextStyle(color: white, fontSize: 26, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           FilledButton.tonalIcon(
             onPressed: () {
+              final hajj = content.hajj;
               final i = hajj.steps.indexWhere((e) => e.id == _stepIds[idx]);
               Navigator.push(context, MaterialPageRoute(builder: (_) => StepScreen(guide: hajj, index: i)));
             },
             icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('أعمال اليوم'),
+            label: Text(t('today_acts')),
           ),
         ] else ...[
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -145,16 +155,16 @@ class _SeasonCard extends StatelessWidget {
             const SizedBox(width: 8),
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(d == 1 ? 'يوم على يوم عرفة' : (d <= 10 ? 'أيام على يوم عرفة' : 'يوماً على يوم عرفة'),
+              child: Text(d == 1 ? t('days_1') : (d <= 10 ? t('days_few') : t('days_many')),
                   style: const TextStyle(color: white, fontSize: 16, fontWeight: FontWeight.w700)),
             ),
           ]),
           const SizedBox(height: 8),
-          Text('يوم عرفة: ${fmt.format(season.arafah)}', style: TextStyle(color: muted)),
-          Text('عيد الأضحى: ${fmt.format(season.eid)}', style: TextStyle(color: muted)),
+          Text(t('arafah_on', [fmt.format(season.arafah)]), style: TextStyle(color: muted)),
+          Text(t('eid_on', [fmt.format(season.eid)]), style: TextStyle(color: muted)),
         ],
         const SizedBox(height: 6),
-        Text('حسب تقويم أم القرى، وقد يختلف يوماً حسب الرؤية.', style: TextStyle(color: muted, fontSize: 11)),
+        Text(t('umm_alqura'), style: TextStyle(color: muted, fontSize: 11)),
       ]),
     );
   }

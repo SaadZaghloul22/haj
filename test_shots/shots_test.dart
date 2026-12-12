@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hajj_guide/data/guide.dart';
+import 'package:hajj_guide/data/content.dart';
+import 'package:hajj_guide/l10n/lang.dart';
 import 'package:hajj_guide/main.dart';
 import 'package:hajj_guide/screens/counter_screen.dart';
 import 'package:hajj_guide/screens/guide_screen.dart';
@@ -60,59 +61,75 @@ void main() {
   }
 
   testWidgets('store and review screenshots', (tester) async {
-    await initializeDateFormatting('ar');
+    for (final c in L.codes) {
+      await initializeDateFormatting(c);
+    }
     await loadFonts();
     tester.view.physicalSize = size * ratio;
     tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues({'theme': 1});
-    final prefs = await SharedPreferences.getInstance();
-    final s = HajjController(prefs);
-    await s.setDone('u1', true);
-    await s.setDone('u2', true);
-    await s.setDone('u3', true);
 
-    await tester.pumpWidget(RepaintBoundary(
-      key: shotKey,
-      child: ChangeNotifierProvider.value(value: s, child: const HajjApp()),
-    ));
-    await settle(tester, 1000);
-    await shot(tester, '01_home');
+    // Arabic: every screen (review); other languages: the store set.
+    for (final lang in L.codes) {
+      final full = lang == 'ar';
+      SharedPreferences.setMockInitialValues({'theme': 1, 'app_lang': lang});
+      final prefs = await SharedPreferences.getInstance();
+      final s = HajjController(prefs);
+      await s.setDone('u1', true);
+      await s.setDone('u2', true);
+      await s.setDone('u3', true);
+      final umrah = content.umrah, hajj = content.hajj;
 
-    final nav = navigatorKey.currentState!;
-    Future<void> open(Widget w, String name, {Future<void> Function()? then}) async {
-      nav.push(MaterialPageRoute(builder: (_) => w));
-      await settle(tester, 900);
-      await shot(tester, name);
-      if (then != null) await then();
-      nav.pop();
-      await settle(tester, 600);
+      await tester.pumpWidget(RepaintBoundary(
+        key: shotKey,
+        child: ChangeNotifierProvider.value(value: s, child: const HajjApp()),
+      ));
+      await settle(tester, 1000);
+      await shot(tester, '${lang}_01_home');
+
+      final nav = navigatorKey.currentState!;
+      Future<void> open(Widget w, String name, {Future<void> Function()? then}) async {
+        nav.push(MaterialPageRoute(builder: (_) => w));
+        await settle(tester, 900);
+        await shot(tester, '${lang}_$name');
+        if (then != null) await then();
+        nav.pop();
+        await settle(tester, 600);
+      }
+
+      await open(GuideScreen(umrah), '02_umrah_steps');
+      await open(StepScreen(guide: umrah, index: 3), '03_step_tawaf', then: () async {
+        await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
+        await settle(tester);
+        await shot(tester, '${lang}_04_tawaf_duas');
+      });
+      if (full) await open(StepScreen(guide: umrah, index: 6), '05_step_sai');
+      await open(GuideScreen(hajj), '06_hajj_days');
+      await open(StepScreen(guide: hajj, index: 2), '07_step_arafah');
+      if (full) await open(StepScreen(guide: hajj, index: 4), '08_step_eid');
+      await s.setCount('tawaf', 3);
+      await open(const CounterScreen(), '09_counter_tawaf');
+      if (full) {
+        await s.setCount('sai', 4);
+        await open(const CounterScreen(initial: 'sai'), '10_counter_sai');
+      }
+      await open(const DuasScreen(), '11_duas');
+      if (full) {
+        await open(const MawaqitScreen(), '12_mawaqit');
+        await open(const RestrictionsScreen(), '13_restrictions');
+        await open(const PillarsScreen(), '14_pillars');
+      }
+      await s.setChecked('doc1', true);
+      await s.setChecked('ihr1', true);
+      await open(const ChecklistScreen(), '15_checklist');
+      if (full) {
+        await s.setThemeMode(2);
+        await settle(tester);
+        await shot(tester, '${lang}_16_home_dark');
+        await open(StepScreen(guide: umrah, index: 6), '17_step_sai_dark');
+      }
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 300);
     }
-
-    await open(const GuideScreen(umrah), '02_umrah_steps');
-    await open(StepScreen(guide: umrah, index: 3), '03_step_tawaf', then: () async {
-      await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
-      await settle(tester);
-      await shot(tester, '04_tawaf_duas');
-    });
-    await open(StepScreen(guide: umrah, index: 6), '05_step_sai');
-    await open(const GuideScreen(hajj), '06_hajj_days');
-    await open(StepScreen(guide: hajj, index: 2), '07_step_arafah');
-    await open(StepScreen(guide: hajj, index: 4), '08_step_eid');
-    await s.setCount('tawaf', 3);
-    await open(const CounterScreen(), '09_counter_tawaf');
-    await s.setCount('sai', 4);
-    await open(const CounterScreen(initial: 'sai'), '10_counter_sai');
-    await open(const DuasScreen(), '11_duas');
-    await open(const MawaqitScreen(), '12_mawaqit');
-    await open(const RestrictionsScreen(), '13_restrictions');
-    await open(const PillarsScreen(), '14_pillars');
-    await s.setChecked('doc1', true);
-    await s.setChecked('ihr1', true);
-    await open(const ChecklistScreen(), '15_checklist');
-    await s.setThemeMode(2);
-    await settle(tester);
-    await shot(tester, '16_home_dark');
-    await open(StepScreen(guide: umrah, index: 6), '17_step_sai_dark');
   });
 }

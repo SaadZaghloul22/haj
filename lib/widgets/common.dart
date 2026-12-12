@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/theme.dart';
+import '../data/content.dart';
 import '../data/guide.dart';
+import '../l10n/lang.dart';
 
 Color gradeColor(Grade g) => switch (g) {
       Grade.rukn => HajjColors.rukn,
@@ -21,7 +23,7 @@ class GradeChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
       decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-      child: Text(grade.label, style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w800)),
+      child: Text(content.grades[grade]!, style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w800)),
     );
   }
 }
@@ -31,7 +33,12 @@ class DuaCard extends StatelessWidget {
   const DuaCard(this.dua, {super.key});
   final Dua dua;
 
-  String get _plain => '${dua.quran ? '﴿${dua.text}﴾' : dua.text}\n\n${dua.source}';
+  String get _plain => [
+        dua.quran ? '﴿${dua.text}﴾' : dua.text,
+        if (dua.translit != null) dua.translit!,
+        if (dua.meaning != null) dua.meaning!,
+        dua.source,
+      ].join('\n\n');
 
   @override
   Widget build(BuildContext context) {
@@ -50,16 +57,30 @@ class DuaCard extends StatelessWidget {
                 margin: const EdgeInsetsDirectional.only(end: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
                 decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-                child: Text('${dua.repeat} مرات', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: scheme.primary)),
+                child: Text(t('times', [dua.repeat]), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: scheme.primary)),
               ),
           ]),
           Padding(
             padding: const EdgeInsets.fromLTRB(0, 8, 8, 6),
             child: Text(
               dua.quran ? '﴿${dua.text}﴾' : dua.text,
+              textDirection: TextDirection.rtl,
               style: const TextStyle(fontFamily: 'Amiri', fontSize: 21, height: 1.9, fontWeight: FontWeight.w700),
             ),
           ),
+          if (dua.translit != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: 6, end: 8),
+              child: Text(dua.translit!,
+                  key: Key('translit-${dua.key}'),
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(fontStyle: FontStyle.italic, fontSize: 14, height: 1.6, color: scheme.primary)),
+            ),
+          if (dua.meaning != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: 6, end: 8),
+              child: Text(dua.meaning!, key: Key('meaning-${dua.key}'), style: const TextStyle(fontSize: 15, height: 1.6)),
+            ),
           if (dua.note != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 4, left: 8),
@@ -70,21 +91,21 @@ class DuaCard extends StatelessWidget {
             const SizedBox(width: 4),
             Expanded(child: Text(dua.source, style: TextStyle(fontSize: 12, color: muted))),
             IconButton(
-              tooltip: 'نسخ',
+              tooltip: t('copy'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.copy_rounded, size: 19),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: _plain));
                 ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
-                  ..showSnackBar(const SnackBar(content: Text('تم النسخ'), duration: Duration(seconds: 1)));
+                  ..showSnackBar(SnackBar(content: Text(t('copied')), duration: const Duration(seconds: 1)));
               },
             ),
             IconButton(
-              tooltip: 'مشاركة',
+              tooltip: t('share'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.share_outlined, size: 19),
-              onPressed: () => SharePlus.instance.share(ShareParams(text: '${dua.title}\n\n$_plain\n\nمن تطبيق «دليل الحج والعمرة»')),
+              onPressed: () => SharePlus.instance.share(ShareParams(text: '${dua.title}\n\n$_plain\n\n${t('shared_from')}')),
             ),
           ]),
         ]),

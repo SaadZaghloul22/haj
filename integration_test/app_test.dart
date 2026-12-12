@@ -30,6 +30,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     await prefs.setInt('theme', 1);
+    await prefs.setString('app_lang', 'ar');
     app.main();
     await settle(tester, 2500);
     await binding.convertFlutterSurfaceToImage();

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/lang.dart';
+
 /// Dates of the coming (or current) Hajj season, from the Umm al-Qura calendar.
 class HajjSeason {
   const HajjSeason({required this.hYear, required this.tarwiyah, required this.now});
@@ -49,7 +51,14 @@ class HajjSeason {
 
 /// Progress, checklist, counters and settings — all kept on the device.
 class HajjController extends ChangeNotifier {
-  HajjController(this._prefs) {
+  /// [existing]: the app was installed before languages were added, so it stays Arabic.
+  HajjController(this._prefs, {bool existing = false}) {
+    var lang = _prefs.getString(_langKey);
+    if (lang == null) {
+      lang = existing ? 'ar' : L.fromSystem();
+      _prefs.setString(_langKey, lang);
+    }
+    L.current = L.normalize(lang);
     _done = (_prefs.getStringList(_doneKey) ?? const []).toSet();
     _checked = (_prefs.getStringList(_checkKey) ?? const []).toSet();
     try {
@@ -69,6 +78,14 @@ class HajjController extends ChangeNotifier {
   static const _themeKey = 'theme';
   static const _offsetKey = 'hijri_offset';
   static const _menKey = 'is_man';
+  static const _langKey = 'app_lang';
+
+  String get lang => L.current;
+  Future<void> setLang(String code) async {
+    L.current = L.normalize(code);
+    await _prefs.setString(_langKey, L.current);
+    notifyListeners();
+  }
 
   late Set<String> _done;
   late Set<String> _checked;

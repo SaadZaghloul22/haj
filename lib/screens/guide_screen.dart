@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../data/guide.dart';
+import '../l10n/lang.dart';
 import '../state/hajj_state.dart';
 import '../widgets/common.dart';
 import 'counter_screen.dart';
@@ -24,17 +25,17 @@ class GuideScreen extends StatelessWidget {
         actions: [
           if (done > 0)
             IconButton(
-              tooltip: 'بدء من جديد',
+              tooltip: t('restart'),
               icon: const Icon(Icons.restart_alt),
               onPressed: () async {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (c) => AlertDialog(
-                    title: const Text('بدء من جديد؟'),
-                    content: const Text('سيتم مسح علامات الإنجاز في هذا الدليل.'),
+                    title: Text(t('restart_q')),
+                    content: Text(t('restart_body')),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-                      FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('مسح')),
+                      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('cancel'))),
+                      FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('clear'))),
                     ],
                   ),
                 );
@@ -57,7 +58,7 @@ class GuideScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text('أنجزت $done من ${guide.steps.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          Text(t('done_of', [done, guide.steps.length]), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           for (var i = 0; i < guide.steps.length; i++)
             _StepTile(
@@ -179,7 +180,7 @@ class _StepScreenState extends State<StepScreen> {
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
           child: Row(children: [
             IconButton.outlined(
-              tooltip: 'السابق',
+              tooltip: t('prev'),
               onPressed: _i == 0 ? null : () => _pc.previousPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
               icon: const Icon(Icons.arrow_back),
             ),
@@ -198,13 +199,13 @@ class _StepScreenState extends State<StepScreen> {
                   }
                 },
                 icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked),
-                label: Text(done ? 'تم بحمد الله' : 'أنجزت هذه الخطوة',
+                label: Text(done ? t('step_done') : t('mark_done'),
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ),
             ),
             const SizedBox(width: 10),
             IconButton.outlined(
-              tooltip: 'التالي',
+              tooltip: t('next'),
               onPressed: _i == steps.length - 1 ? null : () => _pc.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
               icon: const Icon(Icons.arrow_forward),
             ),
@@ -242,7 +243,7 @@ class _StepBody extends StatelessWidget {
               MaterialPageRoute(builder: (_) => CounterScreen(initial: step.counter!)),
             ),
             icon: const Icon(Icons.timelapse),
-            label: Text(step.counter == 'sai' ? 'افتح عداد السعي' : 'افتح عداد الطواف',
+            label: Text(step.counter == 'sai' ? t('open_sai') : t('open_tawaf'),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
@@ -257,7 +258,7 @@ class _StepBody extends StatelessWidget {
           ),
         ],
         if (step.duas.isNotEmpty) ...[
-          const SectionTitle('الأذكار والأدعية'),
+          SectionTitle(t('duas_section')),
           for (final d in step.duas) Padding(padding: const EdgeInsets.only(bottom: 10), child: DuaCard(d)),
         ],
       ],

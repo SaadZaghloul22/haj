@@ -2,28 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
-import '../data/guide.dart';
+import '../data/content.dart';
+import '../l10n/lang.dart';
 import '../state/hajj_state.dart';
 import '../widgets/common.dart';
+
+const appVersion = '1.1.0';
 
 class DuasScreen extends StatelessWidget {
   const DuasScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الأدعية والأذكار')),
+        appBar: AppBar(title: Text(t('duas_tile'))),
         body: ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          itemCount: allDuas.length + 1,
+          itemCount: content.allDuas.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (_, i) => i == 0
-              ? const InfoCard(
-                  child: Text(
-                    'لا يوجد دعاء مخصوص لكل شوط من أشواط الطواف أو السعي؛ ادعُ بما شئت من خيري الدنيا والآخرة. '
-                    'هذه الأذكار ثابتة بأسانيدها.',
-                    style: TextStyle(height: 1.6),
-                  ),
-                )
-              : DuaCard(allDuas[i - 1]),
+              ? InfoCard(child: Text(t('duas_intro'), style: const TextStyle(height: 1.6)))
+              : DuaCard(content.allDuas[i - 1]),
         ),
       );
 }
@@ -34,11 +31,11 @@ class MawaqitScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: .65);
     return Scaffold(
-      appBar: AppBar(title: const Text('المواقيت')),
+      appBar: AppBar(title: Text(t('mawaqit_tile'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          for (final m in mawaqit)
+          for (final m in content.mawaqit)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Card(
@@ -55,7 +52,7 @@ class MawaqitScreen extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(m.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                        Text('تُعرف اليوم: ${m.today}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(t('known_today', [m.today]), style: const TextStyle(fontWeight: FontWeight.w600)),
                         Text(m.forWho, style: TextStyle(fontSize: 13, color: muted)),
                       ]),
                     ),
@@ -65,8 +62,8 @@ class MawaqitScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 4),
-          for (final n in mawaqitNotes) Bullet(n),
-          Text('المسافات تقريبية.', style: TextStyle(fontSize: 12, color: muted)),
+          for (final n in content.mawaqitNotes) Bullet(n),
+          Text(t('approx'), style: TextStyle(fontSize: 12, color: muted)),
         ],
       ),
     );
@@ -77,11 +74,11 @@ class RestrictionsScreen extends StatelessWidget {
   const RestrictionsScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('محظورات الإحرام')),
+        appBar: AppBar(title: Text(t('restr_tile'))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            for (var i = 0; i < restrictions.length; i++)
+            for (var i = 0; i < content.restrictions.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Card(
@@ -91,13 +88,13 @@ class RestrictionsScreen extends StatelessWidget {
                       foregroundColor: HajjColors.rukn,
                       child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     ),
-                    title: Text(restrictions[i].$1, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text(restrictions[i].$2, style: const TextStyle(height: 1.5)),
+                    title: Text(content.restrictions[i].$1, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(content.restrictions[i].$2, style: const TextStyle(height: 1.5)),
                   ),
                 ),
               ),
-            const SectionTitle('من وقع في محظور'),
-            for (final n in restrictionNotes) Bullet(n, color: HajjColors.rukn),
+            SectionTitle(t('if_violated')),
+            for (final n in content.restrictionNotes) Bullet(n, color: HajjColors.rukn),
           ],
         ),
       );
@@ -107,23 +104,24 @@ class PillarsScreen extends StatelessWidget {
   const PillarsScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الأركان والواجبات')),
+        appBar: AppBar(title: Text(t('pillars_tile'))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            for (final (title, items) in pillars) ...[
+            // pillars and obligations alternate: Hajj pillars, Hajj obligations, Umrah pillars, Umrah obligations
+            for (final (i, (title, items)) in content.pillars.indexed) ...[
               SectionTitle(title),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
                   child: Column(children: [
-                    for (final t in items) Bullet(t, color: title.startsWith('أركان') ? HajjColors.rukn : HajjColors.wajib),
+                    for (final x in items) Bullet(x, color: i.isEven ? HajjColors.rukn : HajjColors.wajib),
                   ]),
                 ),
               ),
             ],
-            const SectionTitle('الفرق بينها'),
-            for (final n in pillarNotes) Bullet(n),
+            SectionTitle(t('difference')),
+            for (final n in content.pillarNotes) Bullet(n),
           ],
         ),
       );
@@ -135,14 +133,15 @@ class ChecklistScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<HajjController>();
     final groups = <String, List<(String, String, String)>>{};
+    final checklist = content.checklist;
     for (final c in checklist) {
       groups.putIfAbsent(c.$3, () => []).add(c);
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text('قائمة التجهيز (${s.checkedCount}/${checklist.length})'),
+        title: Text(t('checklist_title', [s.checkedCount, checklist.length])),
         actions: [
-          IconButton(tooltip: 'مسح العلامات', icon: const Icon(Icons.restart_alt), onPressed: s.checkedCount == 0 ? null : s.clearChecklist),
+          IconButton(tooltip: t('clear_marks'), icon: const Icon(Icons.restart_alt), onPressed: s.checkedCount == 0 ? null : s.clearChecklist),
         ],
       ),
       body: ListView(
@@ -181,23 +180,23 @@ class AboutScreen extends StatelessWidget {
     final s = context.watch<HajjController>();
     final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: .7);
     return Scaffold(
-      appBar: AppBar(title: const Text('عن التطبيق')),
+      appBar: AppBar(title: Text(t('about'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          const Text('دليل الحج والعمرة', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          Text('الإصدار 1.0.1 — يعمل بدون إنترنت، بلا إعلانات، ولا يجمع أي بيانات.', style: TextStyle(color: muted, height: 1.6)),
-          const SectionTitle('المصادر'),
-          Text(sourcesNote, style: TextStyle(color: muted, height: 1.7)),
-          const SectionTitle('تصحيح التاريخ الهجري'),
-          Text('إذا اختلف بدء ذي الحجة في بلدك عن تقويم أم القرى، عدّل يوماً للأمام أو للخلف:',
+          Text(t('app_name'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(t('version_line', [appVersion]), style: TextStyle(color: muted, height: 1.6)),
+          SectionTitle(t('sources')),
+          Text(content.sourcesNote, style: TextStyle(color: muted, height: 1.7)),
+          SectionTitle(t('hijri_fix')),
+          Text(t('hijri_fix_body'),
               style: TextStyle(color: muted, height: 1.6)),
           const SizedBox(height: 8),
           SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: -1, label: Text('−1 يوم')),
-              ButtonSegment(value: 0, label: Text('بدون')),
-              ButtonSegment(value: 1, label: Text('+1 يوم')),
+            segments: [
+              ButtonSegment(value: -1, label: Text(t('minus_day'))),
+              ButtonSegment(value: 0, label: Text(t('none'))),
+              ButtonSegment(value: 1, label: Text(t('plus_day'))),
             ],
             selected: {s.hijriOffset.clamp(-1, 1)},
             onSelectionChanged: (v) => s.setHijriOffset(v.first),
